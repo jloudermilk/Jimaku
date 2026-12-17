@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnimeVocab list builder</title>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1f2430; --muted:#667085; --line:#ddd8cc; --accent:#b4432b; --ok:#1d7a46; --bad:#b42318; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#15171c; --card:#1e2128; --ink:#e8e6e1; --muted:#9aa3b2; --line:#343842; --accent:#ef8a6f; --ok:#5cc98b; --bad:#ff8a7a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+  label { display:block; font-weight:600; font-size:.9rem; margin-bottom:4px; }
+  .hint { color:var(--muted); font-size:.85rem; font-weight:400; }
+  input[type=text], input[type=number], textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; }
+  textarea { min-height:70px; font-size:.9rem; }
+  .row { display:grid; grid-template-columns: 1fr 120px; gap:12px; }
+  .row3 { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px; }
+  @media (max-width:600px) { .row, .row3 { grid-template-columns:1fr; } }
+  #drop { border:2px dashed var(--line); border-radius:10px; padding:26px; text-align:center; color:var(--muted); cursor:pointer; }
+  #drop.over { border-color:var(--accent); color:var(--ink); }
+  #fileList { margin:10px 0 0; padding:0; list-style:none; font-size:.9rem; }
+  #fileList li { padding:3px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; }
+  button { font:inherit; font-weight:600; padding:10px 18px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { margin-left:12px; color:var(--muted); font-size:.9rem; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+  .pass { color:var(--ok); font-weight:600; } .fail { color:var(--bad); font-weight:600; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px; max-height:320px; overflow:auto; font-size:.85rem; tab-size:18; }
+  details { margin-top:10px; } summary { cursor:pointer; font-weight:600; }
+  a { color:var(--accent); }
+  .warn { color:var(--bad); font-size:.9rem; margin:4px 0; }
+  footer { color:var(--muted); font-size:.8rem; margin-top:24px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AnimeVocab list builder</h1>
+  <p class="lead">Turn Japanese subtitle files into AnimeVocab word lists. Everything runs in your browser; no file leaves your computer.</p>
+
+  <section>
+    <h2>1. Show</h2>
+    <div class="row">
+      <div><label for="show">Show name <span class="hint">used in the file names exactly as typed</span></label><input type="text" id="show" placeholder="領民0人スタートの辺境領主様"></div>
+      <div><label for="season">Season</label><input type="number" id="season" min="1" value="1"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Subtitle files</h2>
+    <div id="drop" tabindex="0" role="button" aria-label="Choose subtitle files">Drop Japanese .srt or .vtt files here, or click to choose.<br><span class="hint">One file per episode. The episode number is read from the file name (S01_E07, ep07, 07).</span></div>
+    <input type="file" id="subs" accept=".srt,.vtt,.txt" multiple hidden>
+    <ul id="fileList"></ul>
+  </section>
+
+  <section>
+    <h2>3. Options</h2>
+    <label for="gloss">Glossary file <span class="hint">optional: your own readings and meanings, which override the dictionary</span></label>
+    <input type="file" id="gloss" accept=".tsv,.txt">
+    <div class="hint">One word per line: word, reading, meaning, optional notes, optional <code>season</code> or <code>drop</code>, separated by TABs. A generated list you have corrected works as a glossary too.</div>
+    <div class="row3">
+      <div><label for="minEps">Season file: a word must appear in at least this many episodes</label><input type="number" id="minEps" min="2" value="4"></div>
+      <div><label><input type="checkbox" id="once" checked> Include words said only once in an episode</label><span class="hint">They are listed after the repeated words.</span></div>
+    </div>
+    <details>
+      <summary>Words to leave out</summary>
+      <div class="hint">Space-separated. Start from this list of very basic words and add anything you already know.</div>
+      <textarea id="known"></textarea>
+    </details>
+  </section>
+
+  <p><button id="go" disabled>Build word lists</button><span id="status" role="status"></span></p>
+
+  <section id="results" hidden>
+    <h2>Result</h2>
+    <div id="warnings"></div>
+    <p id="summary"></p>
+    <p><button id="zip">Download all as .zip</button></p>
+    <table><thead><tr><th>File</th><th class="num">Words</th><th></th></tr></thead><tbody id="files"></tbody></table>
+    <details open><summary>Self-check</summary><table><tbody id="check"></tbody></table></details>
+    <details><summary>Preview</summary><div class="hint" id="previewName"></div><pre id="preview"></pre></details>
+    <details><summary>Skipped: no dictionary entry</summary>
+      <div class="hint">Mostly names and sound effects. If a real word is here, add it to a glossary file.</div><p id="skipped"></p></details>
+  </section>
+
+  <footer>
+    Meanings and readings come from <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a> (Electronic Dictionary Research and Development Group, CC BY-SA 4.0) and are the first dictionary sense, so check them against the scene. Tokenizing by <a href="https://github.com/takuyaa/kuromoji.js">kuromoji.js</a>.
+  </footer>
+</main>
+<script src="vendor/kuromoji.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

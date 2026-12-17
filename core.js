@@ -1,4 +1,4 @@
-/* AnimeVocab list builder: core logic. Runs in the browser and in Node (for tests). */
+/* Jimaku: core logic. Runs in the browser and in Node (for tests). */
 (function (root) {
   "use strict";
 
@@ -332,5 +332,5 @@
 
   const api = { k2h, hasKanji, parseSubtitles, stripFurigana, episodeFromName, seasonFromName, Dict, parseGlossary, generate, selfCheck, DEFAULT_KNOWN, fileBase };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.AnimeVocab = api;
+  else root.Jimaku = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -1,11 +1,11 @@
-/* AnimeVocab list builder: page glue. */
+/* Jimaku: page glue. */
 (function () {
   "use strict";
-  const AV = window.AnimeVocab;
+  const JM = window.Jimaku;
   const $ = (id) => document.getElementById(id);
   const state = { subs: [], tokenizer: null, dict: null, result: null };
 
-  $("known").value = AV.DEFAULT_KNOWN.join(" ");
+  $("known").value = JM.DEFAULT_KNOWN.join(" ");
 
   function setStatus(t) { $("status").textContent = t; }
 
@@ -28,8 +28,8 @@
       const text = await f.text();
       if (!text.includes("-->")) { rejected.push(f.name); continue; }
       if (state.subs.some((s) => s.name === f.name)) continue;
-      state.subs.push({ name: f.name, text, episode: AV.episodeFromName(f.name) });
-      const s = AV.seasonFromName(f.name);
+      state.subs.push({ name: f.name, text, episode: JM.episodeFromName(f.name) });
+      const s = JM.seasonFromName(f.name);
       if (s && !state.seasonTyped) $("season").value = s;
     }
     renderFiles();
@@ -55,7 +55,7 @@
     if (state.dict) return state.dict;
     const r = await fetch("data/jmdict.tsv");
     if (!r.ok) throw new Error("Could not load the dictionary file (data/jmdict.tsv).");
-    return (state.dict = new AV.Dict(await r.text()));
+    return (state.dict = new JM.Dict(await r.text()));
   }
 
   function download(name, blob) {
@@ -94,7 +94,7 @@
     }
     $("skipped").textContent = r.skipped.map((x) => `${x.word} (${x.count})`).join("、 ") || "Nothing skipped.";
     $("previewName").textContent = r.files[0].name; $("preview").textContent = r.files[0].text;
-    state.zipName = `${AV.fileBase(show, season)}animevocab.zip`;
+    state.zipName = `${JM.fileBase(show, season)}jimaku.zip`;
   }
 
   $("go").addEventListener("click", async () => {
@@ -107,9 +107,9 @@
       setStatus("Reading the subtitles…");
       await new Promise((r) => setTimeout(r, 30));
       const gf = $("gloss").files[0];
-      const glossary = gf ? AV.parseGlossary(await gf.text()) : new Map();
+      const glossary = gf ? JM.parseGlossary(await gf.text()) : new Map();
       const season = parseInt($("season").value, 10) || 1;
-      const r = AV.generate({
+      const r = JM.generate({
         subtitles: state.subs, tokenizer, dict, glossary,
         options: { show, season, minEpisodes: parseInt($("minEps").value, 10) || 4, includeOnce: $("once").checked, known: $("known").value.split(/\s+/).filter(Boolean) },
       });
@@ -130,5 +130,5 @@
     download(state.zipName, await z.generateAsync({ type: "blob", compression: "DEFLATE" }));
   });
 
-  window.__avState = state; // handy when debugging from the console
+  window.__jimakuState = state; // handy when debugging from the console
 })();

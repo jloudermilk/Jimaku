@@ -1,6 +1,6 @@
-# AnimeVocab list builder
+# Jimaku
 
-A static web page that turns Japanese subtitle files (.srt or .vtt, one per episode) into
+Jimaku (字幕, "subtitles") is a static web page that turns Japanese subtitle files (.srt or .vtt, one per episode) into
 AnimeVocab word lists in the layout described in `FORMAT.md`:
 
     <Show>_S<season>_season_common.txt
